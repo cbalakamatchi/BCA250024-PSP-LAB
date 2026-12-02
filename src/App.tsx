@@ -78,12 +78,6 @@ export default function App() {
   // Hash Routing State (#/student, #/faculty, #/dashboard, #/ide, #/study_rooms)
   const [route, setRoute] = useState<string>(() => window.location.hash.replace('#/', '') || 'student');
 
-  // Admin PIN Auth
-  const [isAdminUnlocked, setIsAdminUnlocked] = useState(false);
-  const [adminPinModal, setAdminPinModal] = useState(false);
-  const [adminPinInput, setAdminPinInput] = useState('');
-  const [adminPinError, setAdminPinError] = useState('');
-
   // Student State
   const [student, setStudent] = useState<{ name: string; regNo: string } | null>(null);
   const [studentModalOpen, setStudentModalOpen] = useState(false);
@@ -121,6 +115,8 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // Settings
+  const [sheetUrl, setSheetUrl] = useState(() => localStorage.getItem('hits_sheet_url') || '');
+  const [sheetKey, setSheetKey] = useState(() => localStorage.getItem('hits_sheet_key') || '');
   const [generatedStudentUrl, setGeneratedStudentUrl] = useState('');
   const [showGenBanner, setShowGenBanner] = useState(false);
 
@@ -223,26 +219,6 @@ export default function App() {
     return () => window.removeEventListener('paste', handleGlobalPaste);
   }, [route, student]);
 
-  const handleAdminUnlockSubmit = () => {
-    if (adminPinInput.length < 4) {
-      setAdminPinError('PIN must be at least 4 characters.');
-      return;
-    }
-    const stored = localStorage.getItem('hits_admin_pin');
-    if (!stored) {
-      localStorage.setItem('hits_admin_pin', adminPinInput);
-      setIsAdminUnlocked(true);
-      setAdminPinModal(false);
-      window.location.hash = '#/faculty';
-    } else if (stored === adminPinInput) {
-      setIsAdminUnlocked(true);
-      setAdminPinModal(false);
-      window.location.hash = '#/faculty';
-    } else {
-      setAdminPinError('Incorrect PIN.');
-    }
-  };
-
   const handleStudentLogin = (e: React.FormEvent) => {
     e.preventDefault();
     if (!sNameInput.trim() || !sRegInput.trim()) {
@@ -310,6 +286,12 @@ export default function App() {
     setShowGenBanner(true);
     navigator.clipboard.writeText(url);
     triggerToast("Student practice link generated & copied to clipboard!");
+  };
+
+  const handleSaveSheetCfg = () => {
+    localStorage.setItem('hits_sheet_url', sheetUrl);
+    localStorage.setItem('hits_sheet_key', sheetKey);
+    triggerToast("Google Sheet configuration saved successfully!");
   };
 
   // Compile / Run with Backend Queue
@@ -503,30 +485,7 @@ export default function App() {
         </div>
       )}
 
-      {/* Admin PIN Unlock Modal */}
-      {adminPinModal && (
-        <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200">
-            <h3 className="text-lg font-bold text-slate-900 mb-2 flex items-center gap-2">
-              <Lock className="w-5 h-5 text-blue-600" /> Faculty Authentication
-            </h3>
-            <p className="text-xs text-slate-500 mb-4">Enter faculty PIN to access portal (`/#/faculty`).</p>
-            <input 
-              type="password" 
-              placeholder="Faculty PIN (min 4 chars)" 
-              value={adminPinInput}
-              onChange={e => setAdminPinInput(e.target.value)}
-              onKeyDown={e => e.key === 'Enter' && handleAdminUnlockSubmit()}
-              className="w-full px-4 py-2.5 text-sm border border-slate-300 rounded-xl mb-2 focus:ring-2 focus:ring-blue-500 focus:outline-none"
-            />
-            {adminPinError && <p className="text-xs font-semibold text-rose-600 mb-2">{adminPinError}</p>}
-            <div className="flex justify-end gap-2 mt-4">
-              <button onClick={() => setAdminPinModal(false)} className="px-4 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100 rounded-lg">Cancel</button>
-              <button onClick={handleAdminUnlockSubmit} className="px-4 py-2 text-xs font-semibold bg-blue-600 text-white rounded-lg hover:bg-blue-700">Access Faculty Portal</button>
-            </div>
-          </div>
-        </div>
-      )}
+
 
       {/* Student Login Modal */}
       {studentModalOpen && (
@@ -601,16 +560,7 @@ export default function App() {
                 Logout
               </button>
             </>
-          ) : (
-            <>
-              <button onClick={() => window.location.hash = '#/student'} className="px-4 py-2 text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-lg transition-all flex items-center gap-1.5">
-                <GraduationCap className="w-4 h-4" /> Student Portal
-              </button>
-              <button onClick={() => { if (isAdminUnlocked) window.location.hash = '#/faculty'; else setAdminPinModal(true); }} className="px-3 py-2 text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-xl border border-slate-700 flex items-center gap-1.5">
-                <UserCheck className="w-3.5 h-3.5 text-blue-400" /> Faculty Portal
-              </button>
-            </>
-          )}
+          ) : null}
         </div>
       </header>
 
@@ -631,8 +581,8 @@ export default function App() {
               <button onClick={handleGenerateStudentLink} className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md flex items-center gap-2">
                 <LinkIcon className="w-4 h-4" /> Generate Student Link
               </button>
-              <button onClick={() => window.location.hash = '#/landing'} className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl">
-                Home
+              <button onClick={() => window.location.hash = '#/student'} className="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold rounded-xl">
+                View Student Portal
               </button>
             </div>
           </div>
@@ -711,6 +661,35 @@ export default function App() {
                   <span className="text-xs font-bold text-slate-700">Click to upload Word (.docx) or Text (.txt) syllabus</span>
                   <input type="file" accept=".docx,.txt" onChange={handleDocUpload} className="hidden" />
                 </label>
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <h3 className="text-sm font-bold text-slate-900 flex items-center gap-2">
+                  <Database className="w-4 h-4 text-emerald-600" /> Google Sheet Logging Integration
+                </h3>
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Apps Script Web App URL (`/exec`)</label>
+                  <input 
+                    type="text" 
+                    placeholder="https://script.google.com/macros/s/XXXX/exec"
+                    value={sheetUrl}
+                    onChange={e => setSheetUrl(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-slate-700 block mb-1">Secret Key</label>
+                  <input 
+                    type="text" 
+                    placeholder="e.g. hits-lab-2026"
+                    value={sheetKey}
+                    onChange={e => setSheetKey(e.target.value)}
+                    className="w-full px-3.5 py-2 text-xs border border-slate-300 rounded-xl font-mono"
+                  />
+                </div>
+                <button onClick={handleSaveSheetCfg} className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold rounded-xl shadow-md">
+                  Save Google Sheet Config
+                </button>
               </div>
             </div>
 
