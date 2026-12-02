@@ -1,0 +1,6 @@
+{
+  "name": "Hindustan University Lab Record Portal & Real-Time Study Rooms",
+  "description": "Multi-language compiler, lab record generator, anti-cheat protection, real-time student collaboration study rooms, and Google Sheets backend sync hosted on GitHub Pages.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
